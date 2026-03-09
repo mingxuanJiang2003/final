@@ -5,7 +5,7 @@
 
 namespace fms::option::discrete {
 	template<class F = double, class S = double>
-	class model : option::base<F, S> {
+	class model : public option::base<F, S> {
 		std::valarray<F> xi, pi; // P(X = x_i) = p_i
 	
 		void normalize()
@@ -21,19 +21,45 @@ namespace fms::option::discrete {
 		{
 			normalize();
 		}
+
+		std::size_t size() const
+		{
+			return xi.size();
+		}
+
+		F x(std::size_t i) const
+		{
+			return xi[i];
+		}
 	
 		// E[exp(s X - kappa(s)) 1(X <= x) ] 
 		//   = sum_{x_i <= x} exp(s x_i - kappa(s)) pi_i
 		F _cdf(F x, S s) const override
 		{
-			return 0; // TODO: implement
-		}
+			F sum = 0;
+
+			for (size_t i = 0; i < xi.size(); ++i) {
+				if (xi[i] <= x) {
+					sum += pi[i] * std::exp(s * xi[i] - _cgf(s));
+				}
+			}
+
+			return sum;
+		} // TODO: implement
+		
 	
 		// kappa(s) = log E[exp(s X)] = log sum p_i exp(s x_i)
 		S _cgf(S s) const override
 		{
-			return 0; // TODO: implement
-		}
+			S sum = 0;
+
+			for (size_t i = 0; i < xi.size(); ++i) {
+				sum += pi[i] * std::exp(s * xi[i]);
+			}
+
+			return std::log(sum);
+		} // TODO: implement
+		
 	};
 } // namespace fms::option::discrete
 
